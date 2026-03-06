@@ -1,0 +1,46 @@
+FROM python:3.11-slim
+
+WORKDIR /workspace
+
+# ── TeX Live (pdflatex + xelatex) & fontconfig ──────────────────────
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        texlive-base \
+        texlive-latex-base \
+        texlive-latex-recommended \
+        texlive-latex-extra \
+        texlive-xetex \
+        texlive-fonts-recommended \
+        texlive-fonts-extra \
+        fontconfig \
+    && rm -rf /var/lib/apt/lists/*
+
+# ── Font mount point for macOS host fonts ────────────────────────────
+# At `docker run` time, bind-mount your Mac font dir:
+#   -v ~/Library/Fonts:/fonts/user:ro
+RUN mkdir -p /fonts/user
+
+# Tell fontconfig to look in the mount point
+RUN printf '<?xml version="1.0"?>\n\
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">\n\
+<fontconfig>\n\
+  <dir>/fonts/user</dir>\n\
+</fontconfig>\n' > /etc/fonts/local.conf
+
+# ── Python deps (kept for _gen_report.py and notebooks) ─────────────
+RUN pip install --no-cache-dir \
+        pandas==2.2.0 \
+        numpy==1.24.3 \
+        matplotlib==3.8.4 \
+        seaborn==0.13.1 \
+        nbformat==5.9.2 \
+        nbclient==0.9.0 \
+        nbconvert==7.16.1 \
+        mistune==2.0.5 \
+        ipykernel==6.29.4 \
+        jupyter_client==8.6.1 \
+        jupyterlab==4.1.5
+
+ENV MPLBACKEND=Agg
+EXPOSE 8888
+
+CMD ["bash"]
